@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>طرنيب ليبيا</title>
+<style>
+:root{--felt:#075b3d;--felt2:#06452f;--gold:#e7c879}
+*{box-sizing:border-box}body{margin:0;background:#092b20;color:#fff;font-family:Tahoma,Arial,sans-serif}
+header{padding:14px 18px;text-align:center;background:#061f18;border-bottom:1px solid #315c49}
+h1{margin:0;font-size:23px}header small{color:#c7d8ce}
+main{max-width:1000px;margin:auto;padding:12px}
+.top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pill{background:#123c2d;border:1px solid #39644e;border-radius:12px;padding:8px 12px}
+.table{position:relative;min-height:490px;border:9px solid #583b25;border-radius:42px;background:radial-gradient(ellipse,#08734b,#06432f 75%);box-shadow:inset 0 0 35px #02291d;padding:12px;overflow:hidden}
+.seat{position:absolute;background:#092b20d9;border:1px solid #639477;border-radius:12px;padding:7px 10px;min-width:120px;text-align:center;font-size:13px}
+.seat b{display:block;font-size:15px}.north{top:10px;left:50%;transform:translateX(-50%)}.west{left:10px;top:50%;transform:translateY(-50%)}.east{right:10px;top:50%;transform:translateY(-50%)}.south{bottom:10px;left:50%;transform:translateX(-50%)}
+.center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54%;min-height:150px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:9px}
+.played{width:65px;height:91px;background:#fff;color:#111;border-radius:7px;border:1px solid #ddd;display:flex;flex-direction:column;justify-content:space-between;padding:5px;font-weight:bold;box-shadow:0 3px 8px #0018}
+.red{color:#c62828}.black{color:#171717}.played small{font-size:10px}
+.hand{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin:14px 0 8px}
+.card{width:53px;height:76px;border:1px solid #ddd;border-radius:7px;background:#fff;color:#111;display:flex;flex-direction:column;justify-content:space-between;padding:5px;font-size:16px;font-weight:bold;box-shadow:0 3px 5px #0005;cursor:pointer}
+.card.red{color:#c62828}.card:disabled{opacity:.45;cursor:not-allowed}.card:hover:not(:disabled){transform:translateY(-7px)}
+.controls{background:#123c2d;border:1px solid #39644e;border-radius:14px;padding:12px;margin-top:10px;text-align:center}
+button,select{font:inherit;border:0;border-radius:9px;padding:10px 14px;margin:4px;background:var(--gold);color:#17251c;font-weight:bold;cursor:pointer}
+button.secondary{background:#d9e6df}button:disabled{opacity:.45;cursor:not-allowed}
+.log{max-height:100px;overflow:auto;text-align:right;font-size:13px;color:#d8e7de;margin-top:8px}
+.score-wrap{overflow-x:auto;margin-top:10px}
+.score-table{width:100%;border-collapse:collapse;min-width:480px;font-size:13px}
+.score-table th,.score-table td{padding:9px 7px;border-bottom:1px solid #426b56;text-align:center}
+.score-table th{color:#f2d99a;background:#0b3023}
+.score-table td:first-child,.score-table th:first-child{text-align:right}
+.score-table .positive{color:#9df0b4}.score-table .negative{color:#ffaaa5}
+.score-section-title{margin:14px 0 6px;color:#f2d99a;font-size:15px}
+@media(max-width:600px){.table{min-height:420px;border-width:6px}.seat{min-width:92px;font-size:11px;padding:6px}.seat b{font-size:13px}.center{width:58%}.played{width:51px;height:74px}.card{width:42px;height:64px;font-size:14px;padding:4px}.hand{gap:3px}}
+</style></head>
+<body>
+<header><h1>🃏 طرنيب ليبيا</h1><small>نسخة تجريبية — طرنيب ثابت: الكبّة ♥</small></header>
+<main>
+<div class="top"><div class="pill" id="round">الجولة 1</div><div class="pill">الحكم الثابت: <b class="red">♥ الكبّة</b></div><div class="pill" id="turn">جاري التجهيز</div></div>
+<div class="table">
+ <div class="seat north" id="seat1"></div><div class="seat west" id="seat2"></div><div class="seat east" id="seat3"></div><div class="seat south" id="seat0"></div>
+ <div class="center" id="center"></div>
+</div>
+<div class="controls" id="panel"></div>
+<div class="hand" id="hand"></div>
+<div class="controls">
+ <b>لوحة النتائج</b>
+ <div class="score-wrap"><table class="score-table"><thead><tr><th>اللاعب</th><th>النقاط الحالية</th><th>الطلب</th><th>اللمات</th><th>نتيجة الجولة</th></tr></thead><tbody id="scoreRows"></tbody></table></div>
+ <div class="score-section-title">سجل الجولات</div>
+ <div class="score-wrap"><table class="score-table"><thead><tr><th>الجولة</th><th>اللاعب</th><th>الطلب</th><th>اللمات</th><th>+/−</th><th>المجموع</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+ <div class="log" id="log"></div>
+</div>
+</main>
+<script>
+const suits=['♠','♥','♦','♣'], ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const names=['أنت','لاعب الكمبيوتر 1','لاعب الكمبيوتر 2','لاعب الكمبيوتر 3'];
+let players=[],deck=[],dealer=3,round=0,phase='bid',bidOrder=[],bidPos=0,bids=[0,0,0,0],trick=[],leader=0,turn=0,won=[0,0,0,0],scores=[0,0,0,0],humanBid=0,logs=[],history=[];
+function cardStr(c){return c.r+c.s}
+function val(c){return ranks.indexOf(c.r)}
+function sortHand(h){h.sort((a,b)=>suits.indexOf(a.s)-suits.indexOf(b.s)||val(a)-val(b))}
+function say(t){logs.unshift(t);logs=logs.slice(0,8);document.getElementById('log').innerHTML=logs.join('<br>')}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(){round++;players=names.map((n,i)=>({name:n,hand:[]}));deck=shuffle(suits.flatMap(s=>ranks.map(r=>({s,r}))));for(let i=0;i<52;i++)players[i%4].hand.push(deck[i]);players.forEach(p=>sortHand(p.hand));bids=[0,0,0,0];won=[0,0,0,0];trick=[];bidOrder=[0,1,2,3].filter(i=>i!==dealer).concat(dealer);bidPos=0;phase='bid';say('بدأت الجولة '+round+' — الموزّع: '+names[dealer]);render();bidNext()}
+function bidNext(){if(phase!=='bid')return;if(bidPos>=3){bids[dealer]=13-bidOrder.slice(0,3).reduce((s,i)=>s+bids[i],0);say(names[dealer]+' (الموزّع) طلبه المتبقي: '+bids[dealer]);phase='play';leader=(dealer+1)%4;turn=leader;render();if(bids[dealer]<0){say('مجموع الطلبات تجاوز 13؛ أعد الجولة');phase='over';render();return}if(turn!==0)setTimeout(aiPlay,650);return}
+let p=bidOrder[bidPos];if(p===0){render();return}
+let remaining=13-bidOrder.slice(0,bidPos).reduce((s,i)=>s+bids[i],0);
+let hearts=players[p].hand.filter(c=>c.s==='♥').length,high=players[p].hand.filter(c=>val(c)>=10).length;
+let estimate=Math.max(0,Math.min(remaining,Math.round(hearts*.65+high*.35-1)));
+bids[p]=Math.min(remaining,estimate);say(names[p]+' طلب '+bids[p]);bidPos++;setTimeout(bidNext,450)}
+function submitBid(){let n=Number(document.getElementById('bid').value);let remaining=13-bidOrder.slice(0,bidPos).reduce((s,i)=>s+bids[i],0);if(!Number.isInteger(n)||n<0||n>remaining)return;bids[0]=n;say('أنت طلبت '+n);bidPos++;render();bidNext()}
+function legal(h){if(!trick.length)return h.slice();let s=trick[0].c.s;let follow=h.filter(c=>c.s===s);return follow.length?follow:h.slice()}
+function strength(c,lead){if(c.s==='♥')return 100+val(c);if(c.s===lead)return val(c);return -1}
+function play(i,c){let h=players[i].hand,idx=h.findIndex(x=>x.s===c.s&&x.r===c.r);if(idx<0)return;let allowed=legal(h);if(!allowed.some(x=>x.s===c.s&&x.r===c.r))return;h.splice(idx,1);trick.push({p:i,c});say(names[i]+' لعب '+cardStr(c));if(trick.length===4){let leadSuit=trick[0].c.s,w=trick.reduce((best,x)=>strength(x.c,leadSuit)>strength(best.c,leadSuit)?x:best);won[w.p]++;say(names[w.p]+' أخذ اللمة');leader=w.p;trick=[];if(players[0].hand.length===0){finishRound();return}turn=leader}else turn=(i+1)%4;render();if(turn!==0)setTimeout(aiPlay,600)}
+function aiPlay(){if(phase!=='play'||turn===0)return;let h=players[turn].hand,opts=legal(h),c;if(trick.length){let lead=trick[0].c.s;let current=trick.reduce((b,x)=>strength(x.c,lead)>strength(b.c,lead)?x:b);let winning=opts.filter(x=>strength(x,lead)>strength(current.c,lead));c=winning.length?winning.sort((a,b)=>strength(a,lead)-strength(b,lead))[0]:opts.sort((a,b)=>strength(a,lead)-strength(b,lead))[0]}else{opts.sort((a,b)=>strength(b, a.s)-strength(a,b.s));c=opts.find(x=>x.s==='♥'&&val(x)>=10)||opts.sort((a,b)=>val(b)-val(a))[0]}play(turn,c)}
+function finishRound(){phase='result';let rows=[];let roundRows=[];for(let i=0;i<4;i++){let delta=won[i]>=bids[i]?won[i]:-bids[i];scores[i]+=delta;roundRows.push({player:i,bid:bids[i],won:won[i],delta,total:scores[i]});rows.push(names[i]+': طلب '+bids[i]+'، أخذ '+won[i]+'، '+(delta>=0?'+':'')+delta)}history.push({round,rows:roundRows});say(rows.join(' | '));render();let winner=scores.findIndex(s=>s>=31);if(winner>=0){phase='champ';render();return}}
+function nextRound(){dealer=(dealer+1)%4;start()}
+function render(){document.getElementById('round').textContent='الجولة '+round;document.getElementById('turn').textContent=phase==='bid'?'مرحلة الطلب':phase==='play'?(turn===0?'دورك في اللعب':'دور '+names[turn]):phase==='champ'?'انتهت اللعبة':'نتيجة الجولة';
+for(let i=0;i<4;i++){let d=document.getElementById('seat'+i);d.innerHTML='<b>'+names[i]+'</b>النقاط: '+scores[i]+'<br>'+(phase==='bid'&&bids[i]!==undefined?'الطلب: '+(i===dealer&&bidPos<3?'بانتظار المتبقي':bids[i]):'اللمات: '+won[i])+(i===dealer?' · موزّع':'')+(phase==='play'&&turn===i?' · ◀':'')}
+document.getElementById('center').innerHTML=trick.map(x=>'<div class="played '+('♥♦'.includes(x.c.s)?'red':'black')+'"><small>'+names[x.p]+'</small><span>'+x.c.r+x.c.s+'</span></div>').join('');
+document.getElementById('scoreRows').innerHTML=names.map((n,i)=>{let delta=won[i]>=bids[i]?won[i]:-bids[i];let result=phase==='result'||phase==='champ'?(delta>=0?'+'+delta:String(delta)):'—';return '<tr><td><b>'+n+'</b>'+(i===dealer?' · موزّع':'')+'</td><td><b>'+scores[i]+'</b></td><td>'+bids[i]+'</td><td>'+won[i]+'</td><td class="'+(delta>=0?'positive':'negative')+'">'+result+'</td></tr>'}).join('');
+document.getElementById('historyRows').innerHTML=history.length?history.slice().reverse().flatMap(g=>g.rows.map(r=>'<tr><td>'+g.round+'</td><td>'+names[r.player]+'</td><td>'+r.bid+'</td><td>'+r.won+'</td><td class="'+(r.delta>=0?'positive':'negative')+'">'+(r.delta>=0?'+':'')+r.delta+'</td><td><b>'+r.total+'</b></td></tr>')).join(''):'<tr><td colspan="6">لا توجد جولات مسجلة بعد</td></tr>';
+let hand=document.getElementById('hand');hand.innerHTML='';if(phase==='play'){let opts=legal(players[0].hand);players[0].hand.forEach(c=>{let b=document.createElement('button');b.className='card '+('♥♦'.includes(c.s)?'red':'black');b.innerHTML='<span>'+c.r+'</span><span>'+c.s+'</span>';b.disabled=turn!==0||!opts.some(x=>x.s===c.s&&x.r===c.r);b.onclick=()=>play(0,c);hand.appendChild(b)})}
+let panel=document.getElementById('panel');if(phase==='bid'&&bidOrder[bidPos]===0){let rem=13-bidOrder.slice(0,bidPos).reduce((s,i)=>s+bids[i],0);panel.innerHTML='<b>طلبك</b><p>المتبقي من 13: '+rem+'</p><select id="bid">'+Array.from({length:rem+1},(_,i)=>'<option>'+i+'</option>').join('')+'</select><button onclick="submitBid()">تأكيد الطلب</button>'}
+else if(phase==='play')panel.innerHTML='الطرنيب ثابت: <b class="red">♥ الكبّة</b> — '+(turn===0?'اختر ورقة من يدك':'الكمبيوتر يلعب…');
+else if(phase==='result')panel.innerHTML='<b>انتهت الجولة</b><p>'+names.map((n,i)=>n+': '+won[i]+' لمّات / طلب '+bids[i]).join('　|　')+'</p><button onclick="nextRound()">الجولة التالية</button>';
+else if(phase==='champ')panel.innerHTML='<h2>🏆 الفائز: '+names[scores.findIndex(s=>s>=31)]+'</h2><button onclick="scores=[0,0,0,0];round=0;dealer=3;logs=[];history=[];start()">لعبة جديدة</button>';
+else panel.innerHTML=phase==='bid'?'جاري حساب طلبات الكمبيوتر…':'';
+}
+start();
+</script></body></html>
